@@ -41,12 +41,13 @@ Tile {
         shadow: true
         color: root.look.color
 
-        RotationAnimation on rotation {
+        // one turn every 22 s, stepped at 20 fps: an Animation would redraw
+        // the dock at the monitor rate (360 Hz) for a barely moving sun
+        Timer {
             running: root.look.icon === "sun"
-            from: 0
-            to: 360
-            duration: 22000
-            loops: Animation.Infinite
+            repeat: true
+            interval: 50
+            onTriggered: parent.rotation = (parent.rotation + 360 * 0.05 / 22) % 360
             onRunningChanged: if (!running) parent.rotation = 0
         }
     }

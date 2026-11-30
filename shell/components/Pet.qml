@@ -121,10 +121,18 @@ Item {
     onSpeciesChanged: hatch()
     Component.onCompleted: hatch()
 
-    FrameAnimation {
+    // 30 fps, not every frame: a FrameAnimation ticks at the monitor rate
+    // (360 Hz here) and redrew the whole dock each time, ~17% CPU for a pet
+    Timer {
+        property real last: 0
         running: root.engine !== null && !Ui.calm
+        repeat: true
+        interval: 33
+        onRunningChanged: last = 0
         onTriggered: {
-            const dt = Math.min(frameTime, 0.05);
+            const now = Date.now() / 1000;
+            const dt = last ? Math.min(now - last, 0.05) : 1 / 30;
+            last = now;
             root.clock += dt;
             root.tickGroove(dt);
             root.danceClock += dt * (0.3 + 1.2 * root.groove);
