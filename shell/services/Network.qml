@@ -6,7 +6,7 @@ import Quickshell.Io
 import ".."
 
 // Connection details, live traffic and VPN - the prototype `network` slice.
-// `online` comes from NetworkManager with a ping fallback (below); the route to
+// `online` comes from an IPv4 probe (below); the route to
 // the internet gives the interface, IP and gateway; NetworkManager gives the
 // connection kind and VPNs; /sys gives link speed and byte counters.
 Singleton {
@@ -38,47 +38,71 @@ Singleton {
 
     property var lastBytes: null
 
-    // Online check: NetworkManager connectivity ("full" = online); only when
-    // it says otherwise, ping 1.1.1.1 and 8.8.8.8 by IP and count either
-    // answering as online. Going offline takes 3 failed checks in a row
-    // (~30 s), so one lost packet or DNS hiccup never flips it; the first
-    // success brings it back. Transitions are logged.
+    // Online check: a real IPv4 probe, every 10 s. NetworkManager is not asked:
+    // its connectivity answer is cached for up to 5 min, and it says "full"
+    // when only IPv6 works. Ping 1.1.1.1; if that fails, ping 8.8.8.8 and an
+    // HTTP fetch together (some networks block ping), any of them answering is
+    // online. While failing, the check repeats every 3 s; going offline takes
+    // 3 failed checks in a row (~20 s), so one lost packet or DNS hiccup never
+    // flips it; the first success brings it back. Transitions are logged and
+    // notified: a popup that stays while offline, replaced when it is back.
     property int failures: 0
     readonly property int failuresToOffline: 3
+    property double failingSince: 0         // ms, the first failed check of the outage
 
     function checked(ok, why) {
         if (ok) {
-            if (!online)
+            if (!online) {
                 console.info("[network] online again:", why);
+                notifyBack();
+            }
             failures = 0;
             online = true;
         } else {
+            if (failures === 0)
+                failingSince = Date.now();
             failures++;
             if (online && failures >= failuresToOffline) {
                 console.info("[network] offline after", failures, "failed checks:", why);
                 online = false;
+                notify("critical", I18n.t("network.lost"), I18n.t("network.lostBody"));
             }
         }
+    }
+    function notify(urgency, summary, body) {
+        const args = ["notify-send", "-a", "smart-shell", "-i", "network", "-u", urgency];
+        // critical stays until closed (Notifications.timeoutOf)
+        Quickshell.execDetached(args.concat(urgency === "critical" ? [] : ["-t", "15000"], [summary, body]));
+    }
+    function notifyBack() {
+        const lost = I18n.t("network.lost");
+        for (const p of Notifications.popups.filter(x => x.summary === lost))
+            Notifications.dismiss(p.id);
+        const secs = Math.round((Date.now() - failingSince) / 1000);
+        const mins = Math.floor(secs / 60);
+        const time = secs < 60 ? `${secs} s` : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+        notify("normal", I18n.t("network.back"), I18n.t("network.backBody", { time }));
     }
 
     Timer {
         running: true
         repeat: true
         triggeredOnStart: true
-        interval: 10000
+        interval: root.failures > 0 && root.online ? 3000 : 10000
         onTriggered: if (!check.running) check.running = true
     }
     Process {
         id: check
-        command: ["sh", "-c", "state=$(nmcli networking connectivity 2>/dev/null); echo \"nm=$state\"; "
-            + "[ \"$state\" = full ] && exit 0; "
-            + "ping -c 1 -W 2 -q 1.1.1.1 >/dev/null 2>&1 && { echo ping=1.1.1.1; exit 0; }; "
-            + "ping -c 1 -W 2 -q 8.8.8.8 >/dev/null 2>&1 && { echo ping=8.8.8.8; exit 0; }; "
-            + "echo ping=none; exit 1"]
+        command: ["sh", "-c", "ping -4 -c 1 -W 2 -q 1.1.1.1 >/dev/null 2>&1 && { echo ping=1.1.1.1; exit 0; }; "
+            + "ping -4 -c 1 -W 2 -q 8.8.8.8 >/dev/null 2>&1 & p=$!; "
+            + "code=$(curl -4 -s -o /dev/null -m 3 -w '%{http_code}' http://www.gstatic.com/generate_204); "
+            + "wait $p && { echo ping=8.8.8.8; exit 0; }; "
+            + "[ \"$code\" = 204 ] && { echo http=204; exit 0; }; "
+            + "echo probe=none; exit 1"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const why = text.trim().replace(/\n/g, " ");
-                root.checked(!why.endsWith("ping=none"), why);
+                const why = text.trim();
+                root.checked(why !== "probe=none", why);
             }
         }
     }

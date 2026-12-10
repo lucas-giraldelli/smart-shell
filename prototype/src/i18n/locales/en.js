@@ -57,6 +57,7 @@ export default {
 
   network: {
     label: 'Network', connected: 'Connected', offline: 'No internet',
+    lost: 'Internet was disconnected', lostBody: 'Another notification will be sent when it is back.', back: 'Internet is back', backBody: 'It was down for {time}.',
     ip: 'IP', gateway: 'Gateway', dockerNet: 'Docker network',
     download: 'Download', upload: 'Upload', connections: 'Connections', vpn: 'VPN', vpnStates: { off: 'Off', authenticating: 'Approve in the browser', connecting: 'Connecting…', on: 'On · {server}', error: 'Couldn\'t connect' }, vpnOnTip: 'VPN · {server}', profile: 'Profile', copyIp: 'Copy IP',
   },

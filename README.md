@@ -347,9 +347,9 @@ Calendar events need the export timer: `tools/install-services.sh` (see
     compose project. `commands.docker` is the lazydocker button.
   - Network: NetworkManager. The tab says "Connected" or "No internet", the
     link kind and speed, and copies the IP from the button beside it.
-    Online = `nmcli networking connectivity` is
-    `full`, else a ping to 1.1.1.1 or 8.8.8.8 answers; it only shows offline
-    after 3 failed checks in a row (~30 s).
+    Online = an IPv4 ping to 1.1.1.1 or 8.8.8.8, or an HTTP fetch, answers; it
+    only shows offline after 3 failed checks in a row (~20 s). Going offline
+    and coming back each send a notification.
     VPN: [openvpn3](https://openvpn.net/openvpn-3-linux/) profiles (they do
     the browser sign-in OpenVPN Cloud / Access Server profiles need, which
     NetworkManager's plugin can't) and NetworkManager VPN / WireGuard
