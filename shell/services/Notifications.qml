@@ -17,6 +17,8 @@ Singleton {
     // [{ id, notif, appName, summary, style, timeout }], oldest first
     property var popups: []
     property int nextId: 1
+    // popups that arrived while a game had focus, shown when it loses focus
+    property var held: []
 
     function ruleFor(n) {
         const fields = { appName: n.appName, summary: n.summary, body: n.body };
@@ -51,6 +53,7 @@ Singleton {
     }
     // a popup that timed out leaves the screen, the notification stays valid
     function hide(id) {
+        held = held.filter(x => x.id !== id);
         popups = popups.filter(x => x.id !== id);
     }
 
@@ -58,6 +61,17 @@ Singleton {
         target: "notifications"
         function toggleDnd(): void {
             Ui.dnd = !Ui.dnd;
+        }
+        // hypr game-submap.sh: a game took or lost focus
+        function setGaming(on: bool): void {
+            Ui.gaming = on;
+            if (on) {
+                root.held = root.held.concat(root.popups).slice(-4);
+                root.popups = [];
+            } else {
+                root.popups = root.popups.concat(root.held).slice(-4);
+                root.held = [];
+            }
         }
     }
 
@@ -83,7 +97,10 @@ Singleton {
                 style: rule?.style ?? "", timeout: root.timeoutOf(n, rule),
                 critical: n.urgency === NotificationUrgency.Critical
             };
-            root.popups = root.popups.concat([p]).slice(-4);
+            if (Ui.gaming)
+                root.held = root.held.concat([p]).slice(-4);
+            else
+                root.popups = root.popups.concat([p]).slice(-4);
             n.closed.connect(() => root.hide(p.id));
         }
     }

@@ -28,6 +28,9 @@ Singleton {
     property alias prsFollowed: prefs.prsFollowed    // links of other people's PRs to follow
     property alias prsExpanded: prefs.prsExpanded    // repo -> open, as the user left it in the PR widget
     property alias dnd: prefs.dnd                // do not disturb: only rules with `dnd: true` pop up
+    // a game has focus (set by hypr game-submap.sh): popups wait until it loses
+    // focus, since a card over the game takes its mouse clicks
+    property bool gaming: false
     property alias weatherFx: prefs.weatherFx    // the current weather drawn inside the dock
     property alias tamaOn: prefs.tamaOn          // Tamagotchi mode: the pet has needs (services/Tama.qml)
     property alias timer: prefs.timer            // the clock timer: { end (ms), color, label } or null (services/Countdown.qml)
