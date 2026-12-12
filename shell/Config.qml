@@ -20,6 +20,8 @@ Singleton {
         quick: ["volume", "brightness", "docker", "network", "system", "settings"],
         commands: {
             monitor: "kitty --class=btop-float -e btop",
+            // the System tab button's label for `monitor`
+            monitorLabel: "btop",
             docker: "kitty --title lazydocker sh -c 'cd ~ && lazydocker'",
             // starts / stops a screen recording (the dock record indicator stops it)
             record: "~/.config/hypr/scripts/record-toggle.sh"

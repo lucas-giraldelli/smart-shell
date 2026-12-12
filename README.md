@@ -64,7 +64,7 @@ paru -S ddcutil                  # brightness (also: sudo modprobe i2c-dev, user
 paru -S hyprsunset               # night light
 paru -S docker lazydocker        # Docker tab (also: systemctl enable --now docker, user in the docker group)
 paru -S bluez bluez-utils blueman python-bluetooth-battery  # Bluetooth tile, headset battery
-paru -S btop                     # System tab's btop button (opens in kitty; `commands.monitor` picks the terminal)
+paru -S btop                     # System tab's btop button (opens in kitty; `commands.monitor` picks the terminal or another app, `commands.monitorLabel` the button text)
 paru -S openvpn3                 # VPN switch
 paru -S github-cli               # pull requests (then: gh auth login)
 paru -S nodejs                   # YouTube Music's like state

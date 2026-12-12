@@ -206,7 +206,7 @@ PaneScroll {
             anchors.rightMargin: 8
             y: 4
             icon: "external-link"
-            text: "btop"
+            text: Config.commands.monitorLabel ?? "btop"
             onClicked: {
                 Quickshell.execDetached(["sh", "-c", Config.commands.monitor]);
                 Ui.closePopover();
