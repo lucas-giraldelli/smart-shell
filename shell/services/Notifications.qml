@@ -10,7 +10,8 @@ import ".."
 // bodies, images, actions and markup. config.notifications.rules restyle
 // some (matched as substrings on appName / summary / body): `title`, `app`,
 // `icon` (an icon name or path), `style` ("love"), `timeout` (ms, 0 = until
-// closed), `dnd: true` (pops up even in do not disturb). At most 4 popups.
+// closed), `dnd: true` (pops up even in do not disturb), `game: true` (pops
+// up even while a game has focus). At most 4 popups.
 Singleton {
     id: root
 
@@ -66,8 +67,8 @@ Singleton {
         function setGaming(on: bool): void {
             Ui.gaming = on;
             if (on) {
-                root.held = root.held.concat(root.popups).slice(-4);
-                root.popups = [];
+                root.held = root.held.concat(root.popups.filter(x => !x.game)).slice(-4);
+                root.popups = root.popups.filter(x => x.game);
             } else {
                 root.popups = root.popups.concat(root.held).slice(-4);
                 root.held = [];
@@ -95,9 +96,10 @@ Singleton {
                 appName: rule?.app ?? n.appName, summary: rule?.title ?? n.summary, icon: rule?.icon ?? "",
                 focusTitle: rule?.focusTitle ?? "",
                 style: rule?.style ?? "", timeout: root.timeoutOf(n, rule),
-                critical: n.urgency === NotificationUrgency.Critical
+                critical: n.urgency === NotificationUrgency.Critical,
+                game: rule?.game === true
             };
-            if (Ui.gaming)
+            if (Ui.gaming && !p.game)
                 root.held = root.held.concat([p]).slice(-4);
             else
                 root.popups = root.popups.concat([p]).slice(-4);
