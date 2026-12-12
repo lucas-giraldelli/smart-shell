@@ -40,11 +40,17 @@ ShellRoot {
                 WlrLayershell.keyboardFocus: ["timer", "prs"].includes(Ui.popover) && Ui.popoverScreen === perScreen.modelData.name
                     ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-                mask: Region {
+                // while a game has focus the dock takes no clicks: Hyprland hides
+                // a Top layer under a fullscreen window but still hands it the
+                // clicks that land on it
+                mask: Ui.gaming ? noInput : dockInput
+                Region {
+                    id: dockInput
                     item: dock
                     Region { item: dock.appsHit }
                     Region { item: pet.visible ? pet : null }
                 }
+                Region { id: noInput; width: 0; height: 0 }
 
                 // the pet walks on the dock top edge, drawn behind the dock
                 Pet {
