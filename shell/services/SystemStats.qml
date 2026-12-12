@@ -3,11 +3,16 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import ".."
 
 // CPU load, free memory, die temperature and uptime - the prototype `system`
 // slice (prototype/src/services/system.js simulates it). Sources: /proc/stat,
 // /proc/meminfo (MemAvailable), the k10temp Tccd1 sensor (the real die
-// temperature; Tctl runs hot on purpose) and /proc/uptime.
+// temperature; Tctl runs hot on purpose) and /proc/uptime. With
+// Config.cpu.baseMHz set, the load is Windows 11's "% Processor Utility":
+// each core's busy share times its clock (cpufreq scaling_cur_freq) over the
+// base clock, averaged and capped at 100 - a core boosting past base counts
+// for more than one idling at a low clock.
 Singleton {
     id: root
 
@@ -20,7 +25,8 @@ Singleton {
     property var history: Array(40).fill(0) // recent CPU load, oldest first
     property date bootedAt: new Date()
 
-    property var lastCpu: null
+    property var lastCpu: null              // { idle, total } per stat line, by name
+    property var cores: []                  // "cpu0", "cpu1", ...
     property string tempPath: ""
 
     function tick() {
@@ -31,14 +37,41 @@ Singleton {
     }
 
     function onStat(text) {
-        const f = text.split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
-        const idle = f[3] + f[4];
-        const total = f.reduce((a, b) => a + b, 0);
-        if (lastCpu && total > lastCpu.total) {
-            load = Math.max(0, Math.min(100, (1 - (idle - lastCpu.idle) / (total - lastCpu.total)) * 100));
-            history = [...history.slice(1), load];
+        const now = {};
+        for (const line of text.split("\n")) {
+            if (!line.startsWith("cpu"))
+                break;
+            const p = line.trim().split(/\s+/);
+            const f = p.slice(1).map(Number);
+            now[p[0]] = { idle: f[3] + f[4], total: f.reduce((a, b) => a + b, 0) };
         }
-        lastCpu = { idle, total };
+        const names = Object.keys(now).filter(n => n !== "cpu");
+        if (names.length !== cores.length)
+            cores = names;
+        const prev = lastCpu;
+        lastCpu = now;
+        if (!prev || !prev.cpu || now.cpu.total <= prev.cpu.total)
+            return;
+        const busy = n => {
+            const dt = now[n].total - prev[n].total;
+            return dt > 0 ? 1 - (now[n].idle - prev[n].idle) / dt : 0;
+        };
+        let value = busy("cpu") * 100;
+        const base = Number((Config.cpu ?? {}).baseMHz) * 1000;
+        if (base > 0 && freqs.count === names.length) {
+            let sum = 0;
+            for (let i = 0; i < names.length; i++) {
+                const fv = freqs.objectAt(i);
+                fv.reload();
+                const khz = Number(fv.text());
+                if (!(khz > 0) || !prev[names[i]])
+                    return;
+                sum += busy(names[i]) * khz / base;
+            }
+            value = sum / names.length * 100;
+        }
+        load = Math.max(0, Math.min(100, value));
+        history = [...history.slice(1), load];
     }
 
     function onMeminfo(text) {
@@ -60,6 +93,16 @@ Singleton {
         id: stat
         path: "/proc/stat"
         onLoaded: root.onStat(text())
+    }
+    // each core's current clock (kHz), in /proc/stat order
+    Instantiator {
+        id: freqs
+        model: root.cores
+        delegate: FileView {
+            required property string modelData
+            path: "/sys/devices/system/cpu/" + modelData + "/cpufreq/scaling_cur_freq"
+            blockLoading: true
+        }
     }
     FileView {
         id: meminfo

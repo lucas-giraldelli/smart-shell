@@ -361,7 +361,10 @@ Calendar events need the export timer: `tools/install-services.sh` (see
     the OpenVPN Connect app isn't needed. While a VPN is on, the quick tile's
     network item turns into a green shield "VPN".
   - System: `/proc` and the k10temp `Tccd1` sensor (AMD; the real die
-    temperature). Lists the top memory users (a web app such as WhatsApp under its
+    temperature). CPU % is plain busy time unless `cpu.baseMHz` is set to the
+    processor's base clock (e.g. 3400 for a 5800X3D): then it is Windows 11's
+    "% Processor Utility", each core's busy share scaled by its current clock
+    over the base, capped at 100. Lists the top memory users (a web app such as WhatsApp under its
     own name, not as chromium) with a two-step kill (session
     processes are protected). `commands.monitor` is the btop button and `commands.docker` the lazydocker one; both open in kitty by default, so set them to your terminal (e.g. `foot -e btop`).
 - **Weather** - Open-Meteo over the network for `weather.lat` / `weather.lon`

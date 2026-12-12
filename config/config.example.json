@@ -12,6 +12,7 @@
   },
   "clock": {"format": "24h"},
   "vpn": {"profile": null},
+  "cpu": {"baseMHz": null},
   "pets": {"danceWith": ["music.youtube.com"]},
   "thresholds": {
     "cpu": {"sleep": 15, "idle": 50, "walk": 85},

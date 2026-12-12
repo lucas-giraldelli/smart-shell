@@ -65,6 +65,10 @@ Singleton {
             memFreeGiB: { warn: 8, crit: 4 },
             tempC: { warn: 85, crit: 99, roomTemp: null }
         },
+        // CPU % like Windows 11's "% Processor Utility": each core's busy time
+        // scaled by its clock over this base clock (MHz), the total capped at
+        // 100; null = plain busy time (the kernel does not expose the base)
+        cpu: { baseMHz: null },
         // the VPN profile the network tab uses (an openvpn3 config or a
         // NetworkManager connection name); null = the first openvpn3 config
         vpn: { profile: null },
@@ -111,6 +115,7 @@ Singleton {
     readonly property var weather: data.weather
     readonly property var music: data.music
     readonly property var thresholds: data.thresholds
+    readonly property var cpu: data.cpu
     readonly property var vpn: data.vpn
     // audio devices by PipeWire node.name: { name, hidden }
     readonly property var audioDevices: data.audio?.devices ?? ({})
