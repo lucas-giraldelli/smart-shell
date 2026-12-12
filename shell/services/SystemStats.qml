@@ -16,7 +16,7 @@ import ".."
 Singleton {
     id: root
 
-    readonly property int tickMs: 900       // the prototype TICK_MS
+    readonly property int tickMs: 2000      // a steadier reading than the prototype TICK_MS (900)
 
     property real load: 0                   // %
     property int temp: 0                    // °C
